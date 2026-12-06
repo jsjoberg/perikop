@@ -10,7 +10,6 @@
 #include "ui/study_panel.hpp"
 #include "ui/toolbar.hpp"
 #include <algorithm>
-#include <numeric>
 #include <wx/app.h>
 #include <wx/button.h>
 #include <wx/eventfilter.h>
@@ -20,31 +19,6 @@
 #include <wx/sizer.h>
 #include <wx/utils.h>
 namespace ortho {
-namespace {
-wxString kind_label(ReadingKind kind) {
-    switch (kind) {
-    case ReadingKind::MorningPsalm:
-        return "Morgon";
-    case ReadingKind::Epistle:
-        return "Epistel";
-    case ReadingKind::Gospel:
-        return "Evangelium";
-    case ReadingKind::OldTestament:
-        return "Gamla testamentet";
-    case ReadingKind::Vespers:
-        return "Vesper";
-    case ReadingKind::EveningPsalm:
-        return ui::utf8("Kväll");
-    case ReadingKind::Matins:
-        return "Ortros";
-    case ReadingKind::Hours:
-        return ui::utf8("Timböner");
-    case ReadingKind::OtherService:
-        return ui::utf8("Gudstjänst");
-    }
-    return {};
-}
-} // namespace
 MainFrame::MainFrame(CorpusDb& corpus, UserDb& user, CivilDate date, const std::filesystem::path& resources,
                      const std::filesystem::path& data, std::unique_ptr<UpdateBackend> updates,
                      bool diagnostic)
@@ -312,11 +286,7 @@ void MainFrame::refresh_day() {
     };
     const auto add_reading = [&](const Reading& reading, const std::string& church,
                                  const std::string& tooltip) {
-        auto label =
-            reading.service.empty() ? kind_label(reading.kind) : ui::utf8(service_label(reading.service));
-        // "Composite" names no occasion; the reading's own references show that it is composed.
-        if (!reading.occasion.empty() && reading.occasion != "Composite")
-            label += ui::utf8(", " + swedish_title(reading.occasion).value_or(reading.occasion));
+        auto label = ui::utf8(reading_label(reading));
         if (!church.empty())
             label = ui::utf8(church + ", ") + label;
         if (!reading.can_open()) {
@@ -342,14 +312,7 @@ void MainFrame::refresh_day() {
                     read, title),
                 preview.ToStdString(wxConvUTF8));
     };
-    // Epistles, then Gospels, then the other services, each in their own order.
-    std::vector<std::size_t> order(day_.readings.size());
-    std::iota(order.begin(), order.end(), std::size_t{0});
-    std::ranges::stable_sort(order, {}, [this](std::size_t i) {
-        const auto& service = day_.readings[i].service;
-        return service == "Epistle" ? 0 : service == "Gospel" ? 1 : 2;
-    });
-    for (const auto i : order) {
+    for (const auto i : home_order(day_.readings)) {
         // Where the Antiochian order differs, both churches' readings are named.
         std::string greek_note;
         bool differs = false;

@@ -1,6 +1,8 @@
 #include "core/model.hpp"
+#include <algorithm>
 #include <charconv>
 #include <map>
+#include <numeric>
 namespace ortho {
 std::string service_label(const std::string& service) {
     static const std::map<std::string, std::string> names = {
@@ -36,5 +38,46 @@ std::string service_label(const std::string& service) {
             return "Passionsevangelium " + std::to_string(number);
     }
     return service;
+}
+namespace {
+std::string kind_label(ReadingKind kind) {
+    switch (kind) {
+    case ReadingKind::MorningPsalm:
+        return "Morgon";
+    case ReadingKind::Epistle:
+        return "Epistel";
+    case ReadingKind::Gospel:
+        return "Evangelium";
+    case ReadingKind::OldTestament:
+        return "Gamla testamentet";
+    case ReadingKind::Vespers:
+        return "Vesper";
+    case ReadingKind::EveningPsalm:
+        return "Kväll";
+    case ReadingKind::Matins:
+        return "Ortros";
+    case ReadingKind::Hours:
+        return "Timböner";
+    case ReadingKind::OtherService:
+        return "Gudstjänst";
+    }
+    return {};
+}
+} // namespace
+std::string reading_label(const Reading& reading) {
+    auto label = reading.service.empty() ? kind_label(reading.kind) : service_label(reading.service);
+    // "Composite" names no occasion; the reading's own references show that it is composed.
+    if (!reading.occasion.empty() && reading.occasion != "Composite")
+        label += ", " + swedish_title(reading.occasion).value_or(reading.occasion);
+    return label;
+}
+std::vector<std::size_t> home_order(const std::vector<Reading>& readings) {
+    std::vector<std::size_t> order(readings.size());
+    std::iota(order.begin(), order.end(), std::size_t{0});
+    std::ranges::stable_sort(order, {}, [&](std::size_t i) {
+        const auto& service = readings[i].service;
+        return service == "Epistle" ? 0 : service == "Gospel" ? 1 : 2;
+    });
+    return order;
 }
 } // namespace ortho

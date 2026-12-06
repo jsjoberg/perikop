@@ -105,6 +105,12 @@ struct FeastRule {
     std::string cycle_title;
 };
 std::string service_label(const std::string&);
+// The home screen's name for a reading: its service or kind, then its occasion.
+std::string reading_label(const Reading&);
+// The home screen's order: Epistles, then Gospels, then the other services, each in their own order.
+std::vector<std::size_t> home_order(const std::vector<Reading>&);
+// Adjacent readings of one service and occasion become one reading, as the home screen shows them.
+void combine_services(std::vector<Reading>&);
 // A published annual assignment of one jurisdiction: "greek" (GOA) or "antiochian".
 struct OrdoRule {
     int year, month, day, pdist;
