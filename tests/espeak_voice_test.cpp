@@ -36,6 +36,8 @@ int main(int argc, char** argv) {
                   std::vector<Token>{{Token::Kind::Phonemes, "kl'e:ntR,u:gna"},
                                      {Token::Kind::Phonemes, "kl'e:ntR,u:gna"}},
               "SRB26 inflections use the supplemental NST phonemes in either case");
+        check(front.tokens("sadduceerna")[0].text == "sadu-s'e:E-n.a",
+              "SRB26's ee spellings find the lexicon's ée entries");
         check(front.tokens("⟦f'Os.⟧ ja") ==
                   std::vector<Token>{{Token::Kind::Phonemes, "f'Os."}, {Token::Kind::Phonemes, "j'A:"}},
               "given codes keep their dots instead of ending a sentence");
