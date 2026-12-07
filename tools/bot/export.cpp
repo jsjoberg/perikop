@@ -18,10 +18,6 @@
 #include <stdexcept>
 
 namespace {
-// The bot's text order: SRB26, then other Swedish, then English.
-const std::vector<ortho::SourcePreference> sources{
-    {"sv-srb2026", true}, {"sv1917", true}, {"en-lxx2012", true}, {"en-web", true}};
-
 std::string field(const std::string& text) {
     if (text.find_first_of("\t\n") != std::string::npos)
         throw std::runtime_error("Tab or newline in exported text: " + text);
@@ -65,6 +61,9 @@ int main(int argc, char** argv) {
         const auto lexicon = [&](const std::string& language) {
             return corpus.pronunciations(language);
         };
+        // The bot's text order: SRB26, then other Swedish, then English.
+        const std::vector<ortho::SourcePreference> sources{
+            {"sv-srb2026", true}, {"sv1917", true}, {"en-lxx2012", true}, {"en-web", true}};
         const auto source = [&](const ortho::Reading&, const std::string& book, int chapter) {
             return ortho::preferred_source(
                 sources, ortho::chapter_sources(corpus, ortho::osb_reference, book, chapter));
@@ -90,13 +89,16 @@ int main(int argc, char** argv) {
                           << field(ortho::passage_label(corpus, passages, true)) << '\t' << key << '\n';
                 if (!exported.insert(key).second)
                     continue;
-                for (const auto& verse : ortho::reading_speech(corpus, {reading}, lexicon, source))
-                    std::cout << "verse\t" << key << '\t'
-                              << source(reading, verse.cue->book, verse.cue->verse.chapter) << '\t'
-                              << verse.cue->verse.chapter << ':' << verse.cue->verse.verse
-                              << verse.cue->verse.suffix << '\t' << field(verse.display_text) << '\t'
+                for (const auto& verse : ortho::reading_speech(corpus, {reading}, lexicon, source)) {
+                    if (!verse.cue)
+                        throw std::runtime_error("Read-aloud verse without a position in " + key);
+                    const auto& cue = *verse.cue;
+                    std::cout << "verse\t" << key << '\t' << source(reading, cue.book, cue.verse.chapter) << '\t'
+                              << cue.verse.chapter << ':' << cue.verse.verse << cue.verse.suffix << '\t'
+                              << field(verse.display_text) << '\t'
                               << (verse.language == "sv" ? field(spoken(swedish, verse.speech_text)) : "")
                               << '\n';
+                }
             }
         }
     } catch (const std::exception& e) {
