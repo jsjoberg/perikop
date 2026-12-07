@@ -782,7 +782,7 @@
     },
     {
       "path": "resources/content/srb2026.recipe",
-      "sha256": "e461bea5a94de630cc2a9f9e63d9103640137ceff37d634ea4d9ee75d28ce286",
+      "sha256": "397f367562ec8d9c17f5caeae75a94381db37bae61617567ef9c3dd858abb407",
       "license": "MIT",
       "generated": "tools/content/build_srb_recipe.py"
     },

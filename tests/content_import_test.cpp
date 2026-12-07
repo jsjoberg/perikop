@@ -100,7 +100,12 @@ int main(int argc, char** argv) {
             check(colossians && colossians->text.starts_with("Jag ") && jude &&
                       jude->text.starts_with("Judas, "),
                   "Times New Roman chapter drop capitals were discarded");
-            const std::array<std::tuple<const char*, int, int, const char*>, 15> verified_verses{{
+            const std::array<std::tuple<const char*, int, int, const char*>, 19> verified_verses{{
+                // Words broken at unused hyphenation points (ActualText U+00AD) and at "kall-/lade".
+                {"John", 1, 46, "cf2da6d4118269306e66eb2ccbc4bf1026f3b9b8107c866c35654ec779682ce3"},
+                {"1Cor", 1, 17, "322c0215a189667b20f38607b53e9f334169088ff7a8916eb08abdfc8aed1a79"},
+                {"1Cor", 1, 8, "48e19ee04a7ed0c0300d29b189367e29a8079b0b217c0589331bd5c43be04e56"},
+                {"Mark", 9, 35, "16ca12456aa9bfacae0f00144a69d355b89b95154072996e01cb52bcefba5039"},
                 {"Lev", 11, 1, "379692a2d4863312ef527878345fe3bb45e8f965ce9eaeb3be65ba7c70da0d80"},
                 {"Exod", 15, 7, "f9e1fe691b91bb3a1d820aab830ae2b68be547f36432aa7543baa421a721413c"},
                 {"Exod", 24, 3, "dd83ee607ff5593aa3dae9fcae2ba540d465f234baee412cf53126c464d2d67c"},
@@ -159,6 +164,15 @@ int main(int argc, char** argv) {
             check(!previous.import_is_current() &&
                       previous.verse(ortho::srb_source, "Ps", {119, 1})->headings.empty(),
                   "Import without headings is reported as current");
+            ortho::import_reformationsbibeln(gt, nt, recipe, existing);
+            {
+                auto db = ortho::storage::open(existing, SQLITE_OPEN_READWRITE);
+                ortho::storage::exec(db.get(), "UPDATE imported_verse SET text='Och Natanael sa till honom: Kan "
+                                               "något gott komma från Nasaret? Filip pus sa till honom: Kom och "
+                                               "se.' WHERE book='John' AND chapter=1 AND verse=46");
+            }
+            previous.load_imported(existing);
+            check(!previous.import_is_current(), "Import with split hyphenated words is reported as current");
             const auto genesis = corpus.verse(ortho::srb_source, "Gen", {1, 1});
             check(genesis && picosha2::hash256_hex_string(genesis->text) ==
                                  "0bd7cd4901c1c4a628564c789efc1b0aa0c3dc6e1c9f57973853712c9dcbe235",

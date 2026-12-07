@@ -161,6 +161,10 @@ def operand_strings(v):
             yield from operand_strings(x)
 
 
+# Marks an unused hyphenation point in a verse until flush removes it; never encoded.
+SOFT_HYPHEN = (0, 0, 0, 255, "­")
+
+
 class Extractor:
     def __init__(self):
         self.fonts = []
@@ -219,6 +223,16 @@ class Extractor:
     def flush(self):
         if self.key is None:
             return
+        # A word broken at an unused hyphenation point is one word: drop the
+        # marker and the spaces the line or glyph layout put around it.
+        while SOFT_HYPHEN in self.current:
+            at = self.current.index(SOFT_HYPHEN)
+            end = at + 1
+            while end < len(self.current) and self.current[end][4].isspace():
+                end += 1
+            while at > 0 and self.current[at - 1][4].isspace():
+                at -= 1
+            del self.current[at:end]
         while self.current and self.current[-1][4].isspace():
             self.current.pop()
         pieces, text = self.encoded(self.current)
@@ -386,6 +400,7 @@ class Extractor:
             leading = 0
             token = 0
             number_pending = ""
+            spans = []
             advance = 0
             tc = 0
             tw = 0
@@ -395,6 +410,11 @@ class Extractor:
                     assert tokens[token] == b, (pno, token, b, tokens[token])
                     refs.append((offsets[token], b))
                     token += 1
+                if op in (b"BDC", b"BMC"):
+                    marked = args[-1] if op == b"BDC" and isinstance(args[-1], dict) else {}
+                    spans.append(marked.get("/ActualText"))
+                elif op == b"EMC" and spans:
+                    spans.pop()
                 if op == b"Tf":
                     font = args[0]
                     size = float(args[1])
@@ -483,6 +503,16 @@ class Extractor:
                     ) or value.__class__.__name__ in ("FloatObject", "NumberObject"):
                         advance -= float(value) / 1000 * size
                 end_x = tm[4] + advance * tm[0]
+                # Glyphs marked with ActualText U+00AD stand for a hyphenation point: spaces
+                # mid-line or a hyphen at a line end. The word goes on after them. ActualText
+                # U+FFFD marks the consonant repeated at a break, as in "kall-/lade" (Mark 9:35).
+                # Headings keep their own handling of line-end hyphens.
+                if (spans and spans[-1] and set(spans[-1]) <= {"\u00ad", "\ufffd"}
+                        and self.body_y is not None and abs(y - self.body_y) < 2
+                        and self.body_end is not None and abs(x - self.body_end) < 2):
+                    if "\u00ad" in spans[-1]:
+                        (self.add_gt if half == 0 else self.add)([SOFT_HYPHEN], y)
+                    continue
                 adjacent_punctuation = (
                     text.strip() and all(c in ",.;:!?" for c in text.strip())
                     and self.body_y is not None and abs(y - self.body_y) < 2

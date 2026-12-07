@@ -143,7 +143,15 @@ Every remaining discrepancy was reviewed against rendered text:
 
 Thus 89 residual differences contain identical non-whitespace characters, and
 one has the manually resolved discretionary hyphen. The checker reports all 90;
-it does not silently whitelist them. Full text, character differences, page
+it does not silently whitelist them.
+
+The 2026-12-07 recipe joins 116 verses' words at unused hyphenation points. The
+PDFs mark each with ActualText U+00AD, and the repeated consonant of `kall-/lade`
+(Mark 9:35) and `pres-/sen` (Joel 3:13) with ActualText U+FFFD. Poppler ignores
+ActualText, so the checker now reports 203 verses: the 90 above (three of which
+are also joined) and 113 joined verses. Every join has the soft hyphen in
+Poppler's own text at the split, and 1 Corinthians 1:8 and 1:17 and Mark 9:35 were
+checked on the rendered page. Full text, character differences, page
 coordinates and rendered review crops remain local under ignored `build/srb`.
 
 The checker does not filter Scripture by font family. It accepts the observed
@@ -157,7 +165,8 @@ translation or a collation against another complete edition.
 ### Reimport and validation
 
 The final aggregate text SHA-256 is
-`00265ca6f9c2c5c86a570c50ff091475eaaa643dbac51d9797767ecad08df5e2`.
+`46c80b5fabd2f45edd06ba4bf0c982e47b331cae0ae51991d0e2eaee3135384b`
+(`00265ca6…` before the 2026-12-07 hyphenation fix).
 The Bible edition is fixed. Existing imports are read exactly as stored, without
 automatic text patches or migrations. To apply extraction fixes and add headings,
 the user imports the same two PDFs again in Settings. The installed application
@@ -189,8 +198,8 @@ python tools/content/audit_srb.py build/srb \
   build/srb/import-test/content/srb2026.db build/srb/full-audit
 ```
 
-The checker exits 1 for differences requiring review, including the 90 documented
-layout differences. Its `comparison.json` contains per-book counts and every
+The checker exits 1 for differences requiring review, including the 203 documented
+differences. Its `comparison.json` contains per-book counts and every
 remaining discrepancy. PDFs and full-text diagnostics must remain untracked.
 
 ## Pronunciation coverage (2026-10-27)
