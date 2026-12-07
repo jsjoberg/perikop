@@ -2,12 +2,16 @@
 // as the home screen shows them, with the text read-aloud would read. Output is TSV:
 //   day      <date> <title>
 //   reading  <label> <reference> <key>       key is empty for a composite reading
-//   verse    <key> <source> <chapter:verse> <text>   once per key, in reading order
-// Usage: ortho-bot-export corpus.db srb2026.db|- first-date days
+//   verse    <key> <source> <chapter:verse> <text> <spoken>   once per key, in reading order
+// <spoken> is the Swedish text as read-aloud gives it to eSpeak: each word it knows as ⟦eSpeak codes⟧,
+// other words as text, punctuation as is. It is empty for verses in other languages.
+// Usage: ortho-bot-export corpus.db srb2026.db|- speech-data first-date days
+// speech-data is resources/speech, with read-aloud's Swedish lexicon.
 #include "core/model.hpp"
 #include "core/reading_display.hpp"
 #include "core/source_preferences.hpp"
 #include "speech/reading_speech.hpp"
+#include "speech/swedish_text.hpp"
 #include "storage/database.hpp"
 #include <iostream>
 #include <set>
@@ -24,6 +28,16 @@ std::string field(const std::string& text) {
     return text;
 }
 
+std::string spoken(ortho::SwedishText& swedish, const std::string& speech_text) {
+    std::string result;
+    for (const auto& token : swedish.tokens(speech_text)) {
+        if (!result.empty() && token.kind != ortho::SpeechToken::Kind::Punctuation)
+            result += ' ';
+        result += token.kind == ortho::SpeechToken::Kind::Phonemes ? "⟦" + token.text + "⟧" : token.text;
+    }
+    return result;
+}
+
 std::string passage_key(const std::vector<ortho::Passage>& passages) {
     std::string key;
     for (const auto& p : passages) {
@@ -38,15 +52,16 @@ std::string passage_key(const std::vector<ortho::Passage>& passages) {
 
 int main(int argc, char** argv) {
     try {
-        if (argc != 5) {
-            std::cerr << "usage: ortho-bot-export corpus.db srb2026.db|- first-date days\n";
+        if (argc != 6) {
+            std::cerr << "usage: ortho-bot-export corpus.db srb2026.db|- speech-data first-date days\n";
             return 2;
         }
         ortho::CorpusDb corpus(argv[1]);
         if (std::string(argv[2]) != "-")
             corpus.load_imported(argv[2]);
+        ortho::SwedishText swedish(argv[3]);
         ortho::Lectionary calendar(corpus);
-        const auto start = ortho::parse_date(argv[3]).value();
+        const auto start = ortho::parse_date(argv[4]).value();
         const auto lexicon = [&](const std::string& language) {
             return corpus.pronunciations(language);
         };
@@ -55,7 +70,7 @@ int main(int argc, char** argv) {
                 sources, ortho::chapter_sources(corpus, ortho::osb_reference, book, chapter));
         };
         std::set<std::string> exported;
-        for (int i = 0; i < std::stoi(argv[4]); ++i) {
+        for (int i = 0; i < std::stoi(argv[5]); ++i) {
             // The Antiochian side of the home screen alone, without the Greek order beside it.
             auto day = calendar.service_readings_for(ortho::shift_date(start, i), ortho::CalendarStyle::New,
                                                      ortho::Tradition::Antiochian);
@@ -79,7 +94,9 @@ int main(int argc, char** argv) {
                     std::cout << "verse\t" << key << '\t'
                               << source(reading, verse.cue->book, verse.cue->verse.chapter) << '\t'
                               << verse.cue->verse.chapter << ':' << verse.cue->verse.verse
-                              << verse.cue->verse.suffix << '\t' << field(verse.display_text) << '\n';
+                              << verse.cue->verse.suffix << '\t' << field(verse.display_text) << '\t'
+                              << (verse.language == "sv" ? field(spoken(swedish, verse.speech_text)) : "")
+                              << '\n';
             }
         }
     } catch (const std::exception& e) {
