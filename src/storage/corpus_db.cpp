@@ -81,11 +81,16 @@ bool CorpusDb::read_only() const {
     return sqlite3_db_readonly(db_.get(), "main") == 1;
 }
 bool CorpusDb::import_is_current() const {
-    // shortcut: This is the latest known import defect; update the probe for a later independent fix.
+    // shortcut: These are the latest known import defects; update the probe for a later independent fix.
+    // Leviticus 11:1 needs its heading apart; John 1:46 needs "Filippus" joined at its hyphenation point.
     const auto probe = verse(srb_source, "Lev", {11, 1});
+    const auto joined = verse(srb_source, "John", {1, 46});
     return probe && !probe->headings.empty() &&
            picosha2::hash256_hex_string(probe->text) ==
-               "379692a2d4863312ef527878345fe3bb45e8f965ce9eaeb3be65ba7c70da0d80";
+               "379692a2d4863312ef527878345fe3bb45e8f965ce9eaeb3be65ba7c70da0d80" &&
+           joined &&
+           picosha2::hash256_hex_string(joined->text) ==
+               "cf2da6d4118269306e66eb2ccbc4bf1026f3b9b8107c866c35654ec779682ce3";
 }
 void CorpusDb::load_imported(const std::filesystem::path& path) {
     if (!std::filesystem::exists(path))

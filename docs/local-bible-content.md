@@ -61,6 +61,14 @@ the same two PDFs again in Settings. There are no automatic text patches or data
 migrations. See the
 [complete audit](reports/srb2026-audit.md#complete-bible-text-comparison).
 
+The 2026-12-07 recipe also joins words that the 0.2.0 and October recipes split
+at hyphenation points, in 116 verses, such as "Filip pus" (John 1:46) and
+"evan gelium" (1 Corinthians 1:17). The PDFs mark each unused hyphenation point
+as a glyph with ActualText U+00AD, usually a space in mid-line, and the repeated
+consonant of "kall-/lade" (Mark 9:35) and "pres-/sen" (Joel 3:13) with ActualText
+U+FFFD. The generator drops both marks and the spaces around a hyphenation point.
+Headings were unaffected.
+
 Older databases continue to work without headings. To add the headings, import
 the two PDFs again in Settings; replacement is transactional and preserves the
 previous installation if it fails. No heading text is shipped with the application:
@@ -68,8 +76,9 @@ the updated text-free recipe extracts it from the user's pinned PDFs and verifie
 its own aggregate checksum before installation.
 
 The import page says whether the installed text is up to date or a better import
-is available. A single probe checks the latest known defect: Leviticus 11:1
-must have its corrected verse text and a separate heading. No importer version,
+is available. A probe checks the latest known defects: Leviticus 11:1 must
+have its corrected verse text and a separate heading, and John 1:46 must read
+"Filippus". No importer version,
 migration or full-content scan is needed. This is a representative check, not
 a complete integrity audit; update the probe when fixing an independent defect.
 The user can reimport the same PDFs when convenient.
