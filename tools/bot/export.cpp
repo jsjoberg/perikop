@@ -2,7 +2,8 @@
 // as the home screen shows them, with the text read-aloud would read. Output is TSV:
 //   day      <date> <title>
 //   reading  <label> <reference> <key>       key is empty for a composite reading
-//   verse    <key> <source> <chapter:verse> <text> <spoken>   once per key, in reading order
+//   verse    <key> <source> <heading> <chapter:verse> <text> <spoken>   once per key, in reading order
+// <heading> is the verse's run of passages from one book, with the book's full name ("Ordspråksboken 10:32–11:10").
 // <spoken> is the Swedish text as read-aloud gives it to eSpeak: each word it knows as ⟦eSpeak codes⟧,
 // other words as text, punctuation as is. It is empty for verses in other languages.
 // Usage: ortho-bot-export corpus.db srb2026.db|- speech-data first-date days
@@ -43,6 +44,22 @@ std::string passage_key(const std::vector<ortho::Passage>& passages) {
                std::to_string(p.last.chapter * 1000 + p.last.verse) + p.last.suffix;
     }
     return key;
+}
+// Each run of consecutive passages from one book: the book and its full-name label.
+std::vector<std::pair<std::string, std::string>> book_parts(const ortho::CorpusDb& corpus,
+                                                            const std::vector<ortho::Passage>& passages) {
+    std::vector<std::pair<std::string, std::string>> parts;
+    std::vector<ortho::Passage> run;
+    for (const auto& p : passages) {
+        if (!run.empty() && run.back().book != p.book) {
+            parts.emplace_back(run.back().book, field(ortho::passage_label(corpus, run, false)));
+            run.clear();
+        }
+        run.push_back(p);
+    }
+    if (!run.empty())
+        parts.emplace_back(run.back().book, field(ortho::passage_label(corpus, run, false)));
+    return parts;
 }
 } // namespace
 
@@ -89,12 +106,16 @@ int main(int argc, char** argv) {
                           << field(ortho::passage_label(corpus, passages, true)) << '\t' << key << '\n';
                 if (!exported.insert(key).second)
                     continue;
+                const auto parts = book_parts(corpus, passages);
+                std::size_t part = 0;
                 for (const auto& verse : ortho::reading_speech(corpus, {reading}, lexicon, source)) {
                     if (!verse.cue)
                         throw std::runtime_error("Read-aloud verse without a position in " + key);
                     const auto& cue = *verse.cue;
+                    if (cue.book != parts[part].first && part + 1 < parts.size())
+                        ++part;
                     std::cout << "verse\t" << key << '\t' << source(reading, cue.book, cue.verse.chapter) << '\t'
-                              << cue.verse.chapter << ':' << cue.verse.verse << cue.verse.suffix << '\t'
+                              << parts[part].second << '\t' << cue.verse.chapter << ':' << cue.verse.verse << cue.verse.suffix << '\t'
                               << field(verse.display_text) << '\t'
                               << (verse.language == "sv" ? field(spoken(swedish, verse.speech_text)) : "")
                               << '\n';
