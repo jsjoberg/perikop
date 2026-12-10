@@ -225,7 +225,11 @@ struct SwedishText::Impl {
             if (auto stem = lexicon.find(key.substr(0, key.size() - 1)); !stem.empty())
                 return stem + "s";
         const auto found = corpus.find(key);
-        return found == corpus.end() ? supplement.find(key) : found->second;
+        auto phones = found == corpus.end() ? supplement.find(key) : found->second;
+        // SRB26 prints fariseerna and sadduceerna; the lexicon has fariséerna and sadducéerna.
+        if (const auto at = key.find("ee"); phones.empty() && at != std::string::npos)
+            return find(std::string(key).replace(at, 1, "é"), name);
+        return phones;
     }
 };
 

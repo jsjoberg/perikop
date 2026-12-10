@@ -319,6 +319,7 @@ int tradition_rank(const std::string& tag, Tradition tradition) {
         return 1;
     return tradition == Tradition::Antiochian && tag == "antiochian" ? 2 : -1;
 }
+} // namespace
 // Adjacent readings of one service and occasion, such as the three Vespers
 // prophecies, become one reading whose passages keep their order.
 void combine_services(std::vector<Reading>& readings) {
@@ -340,7 +341,6 @@ void combine_services(std::vector<Reading>& readings) {
     }
     readings = std::move(result);
 }
-} // namespace
 CivilDate orthodox_pascha(int y) {
     if (y < 0 || y > 10000)
         throw std::invalid_argument("Pascha year outside supported civil dates");
